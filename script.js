@@ -145,82 +145,35 @@ function split(el, cls, n = { i: 0 }) {
 
 const nav = $('.nav');
 if (animated) start();
-else {
-  root.classList.add('ready');
-  addEventListener('scroll', () => nav.classList.toggle('compact', scrollY > 80), { passive: true });
-}
+else root.classList.add('ready');
 
 function start() {
-  history.scrollRestoration = 'manual';
   $$('[data-words]').forEach(e => split(e, 'w'));
   split($('#manifesto'), 'm');
-  const words = $$('#manifesto .m'), bar = $('.bar'), hint = $('.hint'), tabs = $$('#tabs button'), steps = $$('.step');
-  const scenes = $$('.scene').map(el => ({ el, pin: $('.pin', el), inner: $('.inner', el), items: $$('.i', el).map(e => [e, +(e.dataset.a || 0)]), hold: +el.dataset.hold, top: 0, range: 1, extra: 0 }));
-  const last = scenes[scenes.length - 1];
-  let vh = 1, cur = -1, lastW = innerWidth, counted = false;
+  /* itens que entram em sequência, logo depois que a seção aparece */
+  $$('.scene').forEach(s => $$('.i', s).forEach((e, i) => {
+    if (!e.style.getPropertyValue('--d')) e.style.setProperty('--d', Math.min(i * .08, .4) + 's');
+  }));
 
-  /* Cada seção ocupa um trecho da rolagem; o conteúdo fica fixo na tela */
-  function layout() {
-    vh = scenes[0].pin.clientHeight;
-    let y = 0;
-    scenes.forEach(s => {
-      s.extra = Math.max(0, s.inner.offsetHeight - vh);
-      s.range = s.hold * vh + s.extra;
-      s.top = y; y += s.range;
-      s.el.style.height = s.range + (s === last ? innerHeight : 0) + 'px';
+  const once = (els, opt, fn) => {
+    const io = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fn(e.target); } }), opt);
+    els.forEach(e => io.observe(e));
+  };
+
+  /* Seção entrou na tela: mostra tudo de uma vez, com a animação */
+  function reveal() {
+    once($$('.scene'), { rootMargin: '0px 0px -12% 0px' }, s => {
+      s.classList.add('on');
+      $$('.i', s).forEach(e => e.classList.add('in'));
+      if (s.id === 'case') count();
     });
-    update();
+    once($$('.step'), { threshold: .25 }, e => e.classList.add('cur'));
+    once($$('.msgs'), { threshold: .2 }, e => e.classList.add('cur'));
+    once([blades], { threshold: .3 }, () => $('#case').classList.add('fly'));
   }
-
-  function update() {
-    const y = scrollY;
-    let idx = 0;
-    scenes.forEach((s, i) => { if (y >= s.top - 1) idx = i; });
-    const s = scenes[idx], q = clamp((y - s.top) / s.range);
-    nav.classList.toggle('compact', idx > 0);
-    hint.classList.toggle('off', idx > 0);
-    bar.style.transform = `scaleX(${clamp(y / (last.top + last.range))})`;
-    if (!root.classList.contains('ready')) return;
-    if (idx !== cur) {
-      scenes.forEach((o, i) => {
-        o.el.classList.toggle('on', i === idx);
-        if (i !== idx) o.items.forEach(([e]) => e.classList.remove('in'));
-      });
-      cur = idx;
-      if (s.el.id === 'case') count();
-      if (video) { if (s.el.id === 'videos') video.play().catch(() => {}); else video.pause(); }
-    }
-    s.items.forEach(([e, a]) => e.classList.toggle('in', q >= a));
-    s.inner.style.transform = s.extra ? `translateY(${-s.extra * clamp((q - .12) / .7)}px)` : '';
-    if (s.el.id === 'sobre') words.forEach((w, i) => w.classList.toggle('lit', q * 1.25 >= i / words.length));
-    if (s.el.id === 'metodo') {
-      const k = Math.min(2, Math.floor(q * 3));
-      tabs.forEach((t, i) => { t.classList.toggle('cur', i === k); t.setAttribute('aria-pressed', i === k); });
-      steps.forEach((t, i) => t.classList.toggle('cur', i === k));
-    }
-  }
-
-  const go = (s, q, behavior = 'smooth') => scrollTo({ top: s.top + s.range * q + 2, behavior });
-  const land = s => +(s.el.dataset.land || .05);
-  document.addEventListener('click', e => {
-    const a = e.target.closest('a[href^="#"]');
-    const s = a && scenes.find(x => '#' + x.el.id === a.hash);
-    if (!s) return;
-    e.preventDefault();
-    if (s === scenes[0]) scrollTo({ top: 0, behavior: 'smooth' }); else go(s, land(s));
-    history.replaceState(null, '', a.hash);
-  });
-  tabs.forEach((t, i) => { t.onclick = () => go(scenes.find(s => s.el.id === 'metodo'), (i + .5) / 3); });
-  /* Teclado: leva até a seção do elemento focado */
-  document.addEventListener('focusin', e => {
-    const s = scenes.find(x => x.el.contains(e.target));
-    if (s && !s.el.classList.contains('on')) go(s, .9, 'auto');
-  });
 
   function count() {
-    if (counted) return;
-    counted = true;
-    const el = $('#count'), t0 = performance.now() + 350;
+    const el = $('#count'), t0 = performance.now() + 250;
     const f = t => {
       const p = clamp((t - t0) / 1400);
       el.textContent = Math.round(200 * (1 - (1 - p) ** 3));
@@ -229,13 +182,25 @@ function start() {
     f(t0);
   }
 
-  addEventListener('scroll', update, { passive: true });
-  addEventListener('resize', () => {
-    if (innerWidth !== lastW || Math.abs(scenes[0].pin.clientHeight - vh) > 1) { lastW = innerWidth; layout(); }
-  });
-  const ro = new ResizeObserver(layout);
-  scenes.forEach(s => ro.observe(s.inner));
-  layout();
+  if (video) new IntersectionObserver(([e]) => { if (e.isIntersecting) video.play().catch(() => {}); else video.pause(); }, { threshold: .5 }).observe(video);
+
+  /* Topo some ao descer e volta ao subir; botão fixo do celular aparece depois do início */
+  const bar = $('.bar'), hint = $('.hint'), stick = $('.stick'), hero = $('.hero');
+  let last = scrollY, atEnd = false, tick = false;
+  new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; paint(); }, { threshold: .15 }).observe($('#contato'));
+  new IntersectionObserver(([e]) => hero.classList.toggle('away', !e.isIntersecting)).observe(hero);
+  function paint() {
+    tick = false;
+    const y = scrollY, vh = innerHeight;
+    if (Math.abs(y - last) > 6) { nav.classList.toggle('hide', y > last && y > 160); last = y; }
+    nav.classList.toggle('top', y < 40);
+    hint.classList.toggle('off', y > 60);
+    stick.classList.toggle('show', y > vh * .8 && !atEnd);
+    bar.style.transform = `scaleX(${clamp(y / Math.max(1, root.scrollHeight - vh))})`;
+  }
+  addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(paint); } }, { passive: true });
+  nav.addEventListener('focusin', () => nav.classList.remove('hide'));
+  paint();
 
   /* Abertura: a logo se monta e voa até o topo */
   const intro = $('#intro'), svg = $('svg', intro);
@@ -243,25 +208,22 @@ function start() {
   async function finish(fast) {
     if (done) return;
     done = true;
+    reveal();
     if (!fast) {
       root.classList.add('landing', 'ready');
-      update();
       const a = svg.getBoundingClientRect(), b = $('.brand svg').getBoundingClientRect();
       try {
-        await svg.animate([{ transform: 'none' }, { transform: `translate(${b.x + b.width / 2 - a.x - a.width / 2}px,${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.width / a.width})` }], { duration: 500, easing: 'cubic-bezier(.2,.7,.1,1)', fill: 'forwards' }).finished;
+        await svg.animate([{ transform: 'none' }, { transform: `translate(${b.x + b.width / 2 - a.x - a.width / 2}px,${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.width / a.width})` }], { duration: 550, easing: 'cubic-bezier(.3,.6,.1,1)', fill: 'forwards' }).finished;
       } catch { /* segue sem a animação */ }
     }
     root.classList.remove('landing');
     root.classList.add('ready');
     intro.remove();
-    const s = scenes.find(x => '#' + x.el.id === location.hash);
-    if (s && s !== scenes[0] && scrollY < 2) go(s, land(s), 'auto');
-    update();
   }
-  /* começa a voar assim que a última peça da logo termina de montar */
+  /* segura a logo pronta por um instante e então voa */
   const piece = $('.under', intro).getAnimations()[0];
-  if (piece) piece.finished.then(() => finish(false), () => {});
-  setTimeout(() => finish(false), 1800);
+  if (piece) piece.finished.then(() => setTimeout(() => finish(false), 150), () => {});
+  setTimeout(() => finish(false), 2200);
   intro.onclick = () => finish(true);
   ['wheel', 'touchmove', 'keydown'].forEach(n => addEventListener(n, () => finish(true), { once: true, passive: true }));
 }
