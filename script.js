@@ -29,13 +29,20 @@ $$('[data-wa]').forEach(a => {
   a.target = '_blank'; a.rel = 'noopener';
 });
 
-/* Logos dos clientes */
-CLIENTES.forEach((c, i) => {
-  const li = document.createElement('li');
-  li.className = 'i'; li.dataset.a = (i * .03).toFixed(2); li.style.setProperty('--d', i * .06 + 's');
-  if (c.logo) { const im = new Image(); im.src = c.logo; im.alt = c.nome; li.append(im); }
-  else { li.classList.add('vago'); li.textContent = 'Logo do cliente'; }
-  $('#logos').append(li);
+/* Logos dos clientes: a faixa só aparece quando houver logo preenchida */
+CLIENTES.filter(c => c.logo).forEach((c, i) => {
+  const li = document.createElement('li'), im = new Image();
+  li.className = 'i'; li.style.setProperty('--d', i * .06 + 's');
+  im.src = c.logo; im.alt = c.nome; li.append(im);
+  $('#logos').append(li); $('#logos').hidden = false;
+});
+
+/* Depoimentos: o vídeo só baixa quando a pessoa aperta o play, e toca um por vez */
+$$('.dep').forEach(d => {
+  const v = $('video', d);
+  $('button', d).onclick = () => { d.classList.add('tocou'); v.controls = true; v.play().catch(() => {}); v.focus({ preventScroll: true }); };
+  v.onplay = () => $$('.dep video').forEach(o => { if (o !== v) o.pause(); });
+  v.onended = () => { v.controls = false; d.classList.remove('tocou'); };
 });
 
 /* Vídeo */
@@ -186,8 +193,10 @@ function start() {
 
   /* Topo some ao descer e volta ao subir; botão fixo do celular aparece depois do início */
   const bar = $('.bar'), hint = $('.hint'), stick = $('.stick'), hero = $('.hero');
-  let last = scrollY, atEnd = false, tick = false;
+  let last = scrollY, atEnd = false, onDeps = false, tick = false;
   new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; paint(); }, { threshold: .15 }).observe($('#contato'));
+  /* some também sobre os depoimentos, para não cobrir o play */
+  new IntersectionObserver(([e]) => { onDeps = e.isIntersecting; paint(); }, { threshold: .3 }).observe($('.deps'));
   new IntersectionObserver(([e]) => hero.classList.toggle('away', !e.isIntersecting)).observe(hero);
   function paint() {
     tick = false;
@@ -195,7 +204,7 @@ function start() {
     if (Math.abs(y - last) > 6) { nav.classList.toggle('hide', y > last && y > 160); last = y; }
     nav.classList.toggle('top', y < 40);
     hint.classList.toggle('off', y > 60);
-    stick.classList.toggle('show', y > vh * .8 && !atEnd);
+    stick.classList.toggle('show', y > vh * .8 && !atEnd && !onDeps);
     bar.style.transform = `scaleX(${clamp(y / Math.max(1, root.scrollHeight - vh))})`;
   }
   addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(paint); } }, { passive: true });
