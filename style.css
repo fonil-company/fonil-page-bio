@@ -333,3 +333,6 @@ footer{width:100%;display:flex;justify-content:space-between;align-items:center;
  .deps::-webkit-scrollbar{display:none}
  .deps li{flex:0 0 min(74vw,300px);scroll-snap-align:start}
 }
+
+/* Abertura leve: as seções de baixo são montadas aos poucos (ver "Montagem" no script.js) */
+.adia .scene:not(.hero):not(.solta){content-visibility:auto;contain-intrinsic-size:auto 740px}

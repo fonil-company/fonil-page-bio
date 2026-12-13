@@ -100,7 +100,7 @@ function drawRise() {
   });
   $('.rise-b').setAttribute('d', 'M' + line(a) + 'L' + line(b) + 'Z');
 }
-if (animated) { drawRise(); addEventListener('resize', drawRise); }
+if (animated) new ResizeObserver(drawRise).observe(blades);
 
 /* Pontos do comparativo */
 $$('.dots').forEach(d => {
@@ -150,6 +150,16 @@ function split(el, cls, n = { i: 0 }) {
   });
 }
 
+/* Montagem: depois que a fonte chega, libera uma seção por quadro, em pedaços curtos */
+if (root.classList.contains('adia')) {
+  const fila = $$('.scene:not(.hero)');
+  const fim = () => { fila.splice(0).forEach(e => e.classList.add('solta')); root.classList.remove('adia'); };
+  const passo = () => { if (!fila.length) return fim(); fila.shift().classList.add('solta'); requestAnimationFrame(() => setTimeout(passo)); };
+  /* clicou em um link do menu antes da hora: libera tudo para parar no lugar certo */
+  addEventListener('click', e => { if (fila.length && e.target.closest('a[href^="#"]')) fim(); }, true);
+  Promise.race([document.fonts.ready, new Promise(ok => setTimeout(ok, 3000))]).then(passo);
+}
+
 const nav = $('.nav');
 if (animated) start();
 else root.classList.add('ready');
@@ -193,7 +203,7 @@ function start() {
 
   /* Topo some ao descer e volta ao subir; botão fixo do celular aparece depois do início */
   const bar = $('.bar'), hint = $('.hint'), stick = $('.stick'), hero = $('.hero');
-  let last = scrollY, atEnd = false, onDeps = false, tick = false;
+  let last = 0, atEnd = false, onDeps = false, tick = false;
   new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; paint(); }, { threshold: .15 }).observe($('#contato'));
   /* some também sobre os depoimentos, para não cobrir o play */
   new IntersectionObserver(([e]) => { onDeps = e.isIntersecting; paint(); }, { threshold: .3 }).observe($('.deps'));
@@ -209,7 +219,8 @@ function start() {
   }
   addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(paint); } }, { passive: true });
   nav.addEventListener('focusin', () => nav.classList.remove('hide'));
-  paint();
+  nav.classList.add('top');
+  requestAnimationFrame(paint);
 
   /* Abertura: a logo se monta e voa até o topo */
   const intro = $('#intro'), svg = $('svg', intro);
@@ -217,10 +228,12 @@ function start() {
   async function finish(fast) {
     if (done) return;
     done = true;
-    reveal();
-    if (!fast) {
-      root.classList.add('landing', 'ready');
+    if (fast) reveal();
+    else {
+      /* mede antes de mudar qualquer coisa: evita recalcular a página no meio */
       const a = svg.getBoundingClientRect(), b = $('.brand svg').getBoundingClientRect();
+      root.classList.add('landing', 'ready');
+      requestAnimationFrame(reveal);
       try {
         await svg.animate([{ transform: 'none' }, { transform: `translate(${b.x + b.width / 2 - a.x - a.width / 2}px,${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.width / a.width})` }], { duration: 550, easing: 'cubic-bezier(.3,.6,.1,1)', fill: 'forwards' }).finished;
       } catch { /* segue sem a animação */ }
