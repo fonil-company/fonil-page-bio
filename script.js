@@ -1,7 +1,4 @@
-/* ============ CONFIGURE AQUI ============
-   WhatsApp da Fonil com DDI e DDD, só números. Ex.: '5583999999999'
-   Enquanto estiver vazio, os botões abrem o Direct do Instagram. */
-const WHATSAPP = '';
+/* ============ CONFIGURE AQUI ============ */
 
 /* VÍDEO da seção "Conheça a Fonil": caminho do arquivo (ex.: 'assets/video.mp4')
    ou link do YouTube. Funciona deitado ou em pé (formato Reels). */
@@ -24,10 +21,16 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, animated = root.classList.contains('js');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-$$('[data-wa]').forEach(a => {
-  a.href = WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.wa)}` : 'https://ig.me/m/fonilgroup';
-  a.target = '_blank'; a.rel = 'noopener';
-});
+/* Cadastro: todos os botões [data-cta] abrem o cadastro (quiz.js), que só é baixado
+   quando a pessoa começa a usar a página. O link ...#consultoria abre direto nele. */
+let cadastro;
+const carregaCadastro = () => cadastro ||= Promise.all([['link', { rel: 'stylesheet', href: 'quiz.css?v=33' }], ['script', { src: 'quiz.js?v=33' }]].map(([tag, p]) => new Promise((ok, falha) => {
+  document.head.append(Object.assign(document.createElement(tag), p, { onload: ok, onerror: falha }));
+}))).catch(e => { cadastro = null; throw e; });
+const abreCadastro = de => carregaCadastro().then(() => Quiz.abre(de));
+$$('[data-cta]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); abreCadastro(a); }));
+['pointerdown', 'scroll', 'keydown'].forEach(n => addEventListener(n, () => carregaCadastro().catch(() => {}), { once: true, passive: true }));
+if (location.hash === '#consultoria') { history.replaceState(null, '', location.pathname + location.search); abreCadastro(); }
 
 /* Logos dos clientes: a faixa só aparece quando houver logo preenchida */
 CLIENTES.filter(c => c.logo).forEach((c, i) => {
@@ -156,7 +159,7 @@ if (root.classList.contains('adia')) {
   const fim = () => { fila.splice(0).forEach(e => e.classList.add('solta')); root.classList.remove('adia'); };
   const passo = () => { if (!fila.length) return fim(); fila.shift().classList.add('solta'); requestAnimationFrame(() => setTimeout(passo)); };
   /* clicou em um link do menu antes da hora: libera tudo para parar no lugar certo */
-  addEventListener('click', e => { if (fila.length && e.target.closest('a[href^="#"]')) fim(); }, true);
+  addEventListener('click', e => { if (fila.length && e.target.closest('a[href^="#"]:not([data-cta])')) fim(); }, true);
   Promise.race([document.fonts.ready, new Promise(ok => setTimeout(ok, 3000))]).then(passo);
 }
 
