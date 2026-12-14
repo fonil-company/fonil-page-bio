@@ -4,10 +4,6 @@
    GA4: cole o ID da métrica (Administrador > Fluxos de dados), no formato 'G-XXXXXXXXXX' */
 const CLARITY = 'zsykim238o', GA4 = '';
 
-/* VÍDEO da seção "Conheça a Fonil": caminho do arquivo (ex.: 'assets/video.mp4')
-   ou link do YouTube. Funciona deitado ou em pé (formato Reels). */
-const VIDEO = '';
-
 /* LOGOS dos clientes: coloque os arquivos em assets/clientes (PNG ou SVG com fundo
    transparente) e preencha. Ex.: { nome: 'Rio Piranhas', logo: 'assets/clientes/rio-piranhas.png' } */
 const CLIENTES = [
@@ -25,27 +21,10 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, animated = root.classList.contains('js');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-/* Cadastro: todos os botões [data-cta] abrem o cadastro (quiz.js), que só é baixado
-   quando a pessoa começa a usar a página. O link ...#consultoria abre direto nele. */
-let cadastro;
-const carregaCadastro = () => cadastro ||= Promise.all([['link', { rel: 'stylesheet', href: 'quiz.css?v=35' }], ['script', { src: 'quiz.js?v=35' }]].map(([tag, p]) => new Promise((ok, falha) => {
-  document.head.append(Object.assign(document.createElement(tag), p, { onload: ok, onerror: falha }));
-}))).catch(e => { cadastro = null; throw e; });
-const abreCadastro = de => carregaCadastro().then(() => Quiz.abre(de));
-$$('[data-cta]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); abreCadastro(a); }));
-['pointerdown', 'scroll', 'keydown'].forEach(n => addEventListener(n, () => carregaCadastro().catch(() => {}), { once: true, passive: true }));
-if (location.hash === '#consultoria') { history.replaceState(null, '', location.pathname + location.search); abreCadastro(); }
-
 /* Medição: carrega depois que a página abriu, e só no site publicado */
 const publicado = /(^|\.)fonilgroup\.com\.br$|\.easypanel\.host$/.test(location.hostname);
 const dataLayer = window.dataLayer = window.dataLayer || [];
 function gtag() { dataLayer.push(arguments); }
-/* registra um passo do cadastro nas ferramentas ligadas (sem nenhum dado da pessoa) */
-function registra(nome) {
-  if (!publicado) return;
-  window.clarity('event', nome);
-  if (GA4) gtag('event', nome);
-}
 if (publicado) {
   window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
   if (GA4) { gtag('js', new Date()); gtag('config', GA4); }
@@ -56,6 +35,18 @@ if (publicado) {
   }, 2500);
   if (document.readyState === 'complete') mede(); else addEventListener('load', mede);
 }
+
+/* Os botões [data-cta] levam ao quiz: repassa as UTMs e o fbclid de quem veio de anúncio */
+$$('[data-cta]').forEach(a => {
+  const u = new URL(a.href);
+  new URLSearchParams(location.search).forEach((v, k) => { if (k !== 'origem') u.searchParams.set(k, v); });
+  a.href = u;
+  a.addEventListener('click', () => {
+    if (!publicado) return;
+    window.clarity('event', 'clicou_cta');
+    if (GA4) gtag('event', 'clicou_cta');
+  });
+});
 
 /* Logos dos clientes: a faixa só aparece quando houver logo preenchida */
 CLIENTES.filter(c => c.logo).forEach((c, i) => {
@@ -72,26 +63,6 @@ $$('.dep').forEach(d => {
   v.onplay = () => $$('.dep video').forEach(o => { if (o !== v) o.pause(); });
   v.onended = () => { v.controls = false; d.classList.remove('tocou'); };
 });
-
-/* Vídeo */
-const player = $('#player');
-let video = null;
-const yt = VIDEO.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/);
-if (yt) {
-  if (VIDEO.includes('shorts/')) player.style.setProperty('--ar', 9 / 16);
-  const f = document.createElement('iframe');
-  f.src = `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&playsinline=1`;
-  f.title = 'Vídeo da Fonil Group'; f.allow = 'fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.loading = 'lazy';
-  player.append(f);
-} else if (VIDEO) {
-  video = document.createElement('video');
-  Object.assign(video, { src: VIDEO, controls: true, muted: true, loop: true, playsInline: true, preload: 'metadata' });
-  video.onloadedmetadata = () => player.style.setProperty('--ar', video.videoWidth / video.videoHeight);
-  player.append(video);
-} else {
-  player.classList.add('vago');
-  player.innerHTML = '<span class="play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg></span><span>Espaço do vídeo</span>';
-}
 
 /* Lâminas de vidro da seção de resultado */
 const blades = $('.blades');
@@ -183,14 +154,11 @@ if (root.classList.contains('adia')) {
   const fila = $$('.scene:not(.hero)');
   const fim = () => { fila.splice(0).forEach(e => e.classList.add('solta')); root.classList.remove('adia'); };
   const passo = () => { if (!fila.length) return fim(); fila.shift().classList.add('solta'); requestAnimationFrame(() => setTimeout(passo)); };
-  /* clicou em um link do menu antes da hora: libera tudo para parar no lugar certo */
-  addEventListener('click', e => { if (fila.length && e.target.closest('a[href^="#"]:not([data-cta])')) fim(); }, true);
   Promise.race([document.fonts.ready, new Promise(ok => setTimeout(ok, 3000))]).then(passo);
 }
 
-const nav = $('.nav');
 if (animated) start();
-else root.classList.add('ready');
+root.classList.add('ready');
 
 function start() {
   $$('[data-words]').forEach(e => split(e, 'w'));
@@ -227,53 +195,17 @@ function start() {
     f(t0);
   }
 
-  if (video) new IntersectionObserver(([e]) => { if (e.isIntersecting) video.play().catch(() => {}); else video.pause(); }, { threshold: .5 }).observe(video);
-
-  /* Topo some ao descer e volta ao subir; botão fixo do celular aparece depois do início */
-  const bar = $('.bar'), hint = $('.hint'), stick = $('.stick'), hero = $('.hero');
-  let last = 0, atEnd = false, onDeps = false, tick = false;
-  new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; paint(); }, { threshold: .15 }).observe($('#contato'));
-  /* some também sobre os depoimentos, para não cobrir o play */
-  new IntersectionObserver(([e]) => { onDeps = e.isIntersecting; paint(); }, { threshold: .3 }).observe($('.deps'));
+  /* Barra de progresso e aviso de rolagem */
+  const bar = $('.bar'), hint = $('.hint'), hero = $('.hero');
+  let tick = false;
   new IntersectionObserver(([e]) => hero.classList.toggle('away', !e.isIntersecting)).observe(hero);
   function paint() {
     tick = false;
     const y = scrollY, vh = innerHeight;
-    if (Math.abs(y - last) > 6) { nav.classList.toggle('hide', y > last && y > 160); last = y; }
-    nav.classList.toggle('top', y < 40);
     hint.classList.toggle('off', y > 60);
-    stick.classList.toggle('show', y > vh * .8 && !atEnd && !onDeps);
     bar.style.transform = `scaleX(${clamp(y / Math.max(1, root.scrollHeight - vh))})`;
   }
   addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(paint); } }, { passive: true });
-  nav.addEventListener('focusin', () => nav.classList.remove('hide'));
-  nav.classList.add('top');
   requestAnimationFrame(paint);
-
-  /* Abertura: a logo se monta e voa até o topo */
-  const intro = $('#intro'), svg = $('svg', intro);
-  let done = false;
-  async function finish(fast) {
-    if (done) return;
-    done = true;
-    if (fast) reveal();
-    else {
-      /* mede antes de mudar qualquer coisa: evita recalcular a página no meio */
-      const a = svg.getBoundingClientRect(), b = $('.brand svg').getBoundingClientRect();
-      root.classList.add('landing', 'ready');
-      requestAnimationFrame(reveal);
-      try {
-        await svg.animate([{ transform: 'none' }, { transform: `translate(${b.x + b.width / 2 - a.x - a.width / 2}px,${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.width / a.width})` }], { duration: 550, easing: 'cubic-bezier(.3,.6,.1,1)', fill: 'forwards' }).finished;
-      } catch { /* segue sem a animação */ }
-    }
-    root.classList.remove('landing');
-    root.classList.add('ready');
-    intro.remove();
-  }
-  /* segura a logo pronta por um instante e então voa */
-  const piece = $('.under', intro).getAnimations()[0];
-  if (piece) piece.finished.then(() => setTimeout(() => finish(false), 150), () => {});
-  setTimeout(() => finish(false), 2200);
-  intro.onclick = () => finish(true);
-  ['wheel', 'touchmove', 'keydown'].forEach(n => addEventListener(n, () => finish(true), { once: true, passive: true }));
+  reveal();
 }
