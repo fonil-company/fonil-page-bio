@@ -1,5 +1,9 @@
 /* ============ CONFIGURE AQUI ============ */
 
+/* MEDIÇÃO: códigos públicos. Deixe '' para desligar.
+   GA4: cole o ID da métrica (Administrador > Fluxos de dados), no formato 'G-XXXXXXXXXX' */
+const CLARITY = 'zsykim238o', GA4 = '';
+
 /* VÍDEO da seção "Conheça a Fonil": caminho do arquivo (ex.: 'assets/video.mp4')
    ou link do YouTube. Funciona deitado ou em pé (formato Reels). */
 const VIDEO = '';
@@ -24,13 +28,34 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /* Cadastro: todos os botões [data-cta] abrem o cadastro (quiz.js), que só é baixado
    quando a pessoa começa a usar a página. O link ...#consultoria abre direto nele. */
 let cadastro;
-const carregaCadastro = () => cadastro ||= Promise.all([['link', { rel: 'stylesheet', href: 'quiz.css?v=34' }], ['script', { src: 'quiz.js?v=34' }]].map(([tag, p]) => new Promise((ok, falha) => {
+const carregaCadastro = () => cadastro ||= Promise.all([['link', { rel: 'stylesheet', href: 'quiz.css?v=35' }], ['script', { src: 'quiz.js?v=35' }]].map(([tag, p]) => new Promise((ok, falha) => {
   document.head.append(Object.assign(document.createElement(tag), p, { onload: ok, onerror: falha }));
 }))).catch(e => { cadastro = null; throw e; });
 const abreCadastro = de => carregaCadastro().then(() => Quiz.abre(de));
 $$('[data-cta]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); abreCadastro(a); }));
 ['pointerdown', 'scroll', 'keydown'].forEach(n => addEventListener(n, () => carregaCadastro().catch(() => {}), { once: true, passive: true }));
 if (location.hash === '#consultoria') { history.replaceState(null, '', location.pathname + location.search); abreCadastro(); }
+
+/* Medição: carrega depois que a página abriu, e só no site publicado */
+const publicado = /(^|\.)fonilgroup\.com\.br$|\.easypanel\.host$/.test(location.hostname);
+const dataLayer = window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+/* registra um passo do cadastro nas ferramentas ligadas (sem nenhum dado da pessoa) */
+function registra(nome) {
+  if (!publicado) return;
+  window.clarity('event', nome);
+  if (GA4) gtag('event', nome);
+}
+if (publicado) {
+  window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
+  if (GA4) { gtag('js', new Date()); gtag('config', GA4); }
+  const baixa = src => document.head.append(Object.assign(document.createElement('script'), { src, async: true }));
+  const mede = () => setTimeout(() => {
+    if (CLARITY) baixa('https://www.clarity.ms/tag/' + CLARITY);
+    if (GA4) baixa('https://www.googletagmanager.com/gtag/js?id=' + GA4);
+  }, 2500);
+  if (document.readyState === 'complete') mede(); else addEventListener('load', mede);
+}
 
 /* Logos dos clientes: a faixa só aparece quando houver logo preenchida */
 CLIENTES.filter(c => c.logo).forEach((c, i) => {

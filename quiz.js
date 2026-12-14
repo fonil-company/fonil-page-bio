@@ -1,9 +1,11 @@
 /* Cadastro da consultoria: abre por cima da página quando a pessoa clica em um botão [data-cta].
-   Carregado só quando precisa (ver "Cadastro" no script.js). Usa $ e $$ do script.js.
+   Carregado só quando precisa (ver "Cadastro" no script.js). Usa $, $$ e registra do script.js.
    O envio vai direto para os dois CRMs, por /api/umbrella e /api/fonil (ver nginx.conf). */
 const Quiz = (() => {
   const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const hl = s => s.replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/R\$ /g, 'R$$&nbsp;');
+  /* o nome aparece nos títulos: fica escondido nas gravações do Clarity */
+  const oculta = s => `<span data-clarity-mask="true">${esc(s)}</span>`;
   const digits = s => s.replace(/\D/g, '');
   const seta = '<svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const check = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3l2.8 2.7L10 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -31,6 +33,7 @@ const Quiz = (() => {
   const FIM = 12;
 
   const r = { nome: '', whatsapp: '', empresa: '', email: '', estado: '', cidade: '', aceite: false };
+  const vistas = new Set(); /* cada tela conta uma vez por visita */
   let passo = 0, erroEnvio = '', enviando = false, indo = 0, evento = '', gatilho = null;
 
   /* ---------- Moldura ---------- */
@@ -61,14 +64,14 @@ const Quiz = (() => {
 
   function escolha(q) {
     const v = r[q.campo], livre = q.outro && v === 'outro';
-    return titulo(q.titulo, q.intro?.(esc(primeiro()))) +
+    return titulo(q.titulo, q.intro?.(oculta(primeiro()))) +
       `<div class="q-ops${q.colunas ? ' q-2' : ''}">${q.opcoes.map(([k, t]) => `<button type="button" class="q-op" data-v="${k}" aria-pressed="${v === k}"><span>${hl(t)}</span><i>${check}</i></button>`).join('')}</div>` +
       (q.outro ? `<div class="q-livre"${livre ? '' : ' hidden'}>${campo(q.campo + '_outro', q.outro[0], q.outro[1])}</div>` : '') +
       `<div class="q-segue"${v ? '' : ' hidden'}>${botao('Continuar')}</div>`;
   }
 
   function desenha() {
-    const n = esc(primeiro());
+    const n = oculta(primeiro());
     if (PERGUNTAS[passo]) return escolha(PERGUNTAS[passo]);
     switch (passo) {
       case 0: return `<p class="tag">Exclusivo para <b>distribuidoras e indústrias</b> que faturam <b>mais de R$&nbsp;100.000,00</b></p>` +
@@ -106,6 +109,7 @@ const Quiz = (() => {
     prog.setAttribute('aria-valuenow', feitos);
     tela.style.setProperty('--p', dentro ? feitos / CONTA.length : passo ? 1 : 0);
     ($('[data-foco]', f) || $('h2', f)).focus({ preventScroll: true });
+    if (!vistas.has(passo)) { vistas.add(passo); registra(passo === FIM ? 'cadastro_enviado' : 'cadastro_tela_' + String(passo).padStart(2, '0')); }
     if (passo === 11) carrega();
     if (passo === 10 && erroEnvio) $('[type=submit]', f).scrollIntoView({ block: 'nearest' });
   }
