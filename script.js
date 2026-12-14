@@ -24,7 +24,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /* Cadastro: todos os botões [data-cta] abrem o cadastro (quiz.js), que só é baixado
    quando a pessoa começa a usar a página. O link ...#consultoria abre direto nele. */
 let cadastro;
-const carregaCadastro = () => cadastro ||= Promise.all([['link', { rel: 'stylesheet', href: 'quiz.css?v=33' }], ['script', { src: 'quiz.js?v=33' }]].map(([tag, p]) => new Promise((ok, falha) => {
+const carregaCadastro = () => cadastro ||= Promise.all([['link', { rel: 'stylesheet', href: 'quiz.css?v=34' }], ['script', { src: 'quiz.js?v=34' }]].map(([tag, p]) => new Promise((ok, falha) => {
   document.head.append(Object.assign(document.createElement(tag), p, { onload: ok, onerror: falha }));
 }))).catch(e => { cadastro = null; throw e; });
 const abreCadastro = de => carregaCadastro().then(() => Quiz.abre(de));

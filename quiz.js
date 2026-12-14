@@ -1,6 +1,6 @@
 /* Cadastro da consultoria: abre por cima da página quando a pessoa clica em um botão [data-cta].
    Carregado só quando precisa (ver "Cadastro" no script.js). Usa $ e $$ do script.js.
-   O envio vai para /api/submit, que o nginx repassa ao serviço que entrega os leads ao CRM. */
+   O envio vai direto para os dois CRMs, por /api/umbrella e /api/fonil (ver nginx.conf). */
 const Quiz = (() => {
   const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const hl = s => s.replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/R\$ /g, 'R$$&nbsp;');
@@ -161,11 +161,10 @@ const Quiz = (() => {
     const pontos = Object.values(PERGUNTAS).reduce((s, q) => s + (q.opcoes.find(o => o[0] === r[q.campo])?.[2] || 0), 0);
     const nivel = pontos >= 20 ? ['Pronta para Escalar', 'ICP Quente'] : pontos >= 14 ? ['Pronta para um Novo Canal', 'ICP Forte'] : pontos >= 8 ? ['Operação com Potencial', 'ICP Médio'] : ['Começo da Estrutura', 'ICP em Desenvolvimento'];
     const p = {
-      nome_completo: r.nome.trim().replace(/\s+/g, ' '), primeiro_nome: primeiro(), empresa: r.empresa.trim(),
-      whatsapp: r.whatsapp, whatsapp_limpo: digits(r.whatsapp), email: r.email.trim(), cidade: r.cidade.trim(), estado: r.estado,
-      resultado_diagnostico: nivel[0], nivel_qualificacao: `${nivel[1]} - ${nivel[0]}`,
+      phone: digits(r.whatsapp), name: r.nome.trim().replace(/\s+/g, ' '), email: r.email.trim(), city: r.cidade.trim(), state: r.estado,
+      empresa: r.empresa.trim(), resultado_diagnostico: nivel[0], nivel_qualificacao: `${nivel[1]} - ${nivel[0]}`,
       event_id: evento ||= `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
-      url_pagina: `${location.origin}/${location.search}`, dispositivo: innerWidth <= 768 ? 'mobile' : 'desktop', navegador: navigator.userAgent,
+      url_pagina: `${location.origin}/${location.search}`, dispositivo: innerWidth <= 768 ? 'mobile' : 'desktop',
     };
     Object.values(PERGUNTAS).forEach(q => { p[q.campo] = texto(q); });
     const url = new URLSearchParams(location.search);
@@ -176,15 +175,37 @@ const Quiz = (() => {
     return p;
   }
 
+  /* nomes de campo próprios de cada CRM */
+  function paraUmbrella({ nivel_qualificacao, ...p }) {
+    const u = { ...p, pipeline_stage: nivel_qualificacao, browserEventId: p.event_id, landingUrl: p.url_pagina };
+    if (p.fbc) u._fbc = p.fbc;
+    if (p.fbp) u._fbp = p.fbp;
+    return u;
+  }
+
+  /* tenta duas vezes; devolve true só quando o CRM confirma */
+  async function manda(url, corpo) {
+    for (let vez = 1; vez <= 2; vez++) {
+      try {
+        const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: AbortSignal.timeout?.(15000) });
+        const j = await resp.json();
+        if (resp.ok && j.success !== false && j.ok !== false) return true;
+      } catch { /* tenta de novo */ }
+      if (vez === 1) await new Promise(ok => setTimeout(ok, 1200));
+    }
+    console.warn('Cadastro não confirmado em', url);
+    return false;
+  }
+
   async function envia() {
     if (enviando) return;
     enviando = true; erroEnvio = '';
     const p = dados(), minimo = new Promise(ok => setTimeout(ok, 2600));
     vai(11);
     try {
-      const resp = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p), signal: AbortSignal.timeout?.(45000) });
-      const j = await resp.json();
-      if (!resp.ok || j.success !== true || j.crm_received !== true) throw new Error('não confirmado');
+      /* basta um CRM confirmar para o cadastro não se perder */
+      const salvos = await Promise.all([manda('/api/umbrella', paraUmbrella(p)), manda('/api/fonil', p)]);
+      if (!salvos.includes(true)) throw new Error('não confirmado');
       try { window.fbq?.('track', 'Lead', {}, { eventID: p.event_id }); } catch { /* o cadastro já foi salvo */ }
       await minimo;
       enviando = false; evento = '';
