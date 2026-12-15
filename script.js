@@ -183,6 +183,7 @@ function start() {
     once($$('.step'), { threshold: .25 }, e => e.classList.add('cur'));
     once($$('.msgs'), { threshold: .2 }, e => e.classList.add('cur'));
     once([blades], { threshold: .3 }, () => $('#case').classList.add('fly'));
+    once([$('#manifesto')], { threshold: .4 }, e => e.classList.add('cur'));
   }
 
   function count() {
@@ -198,14 +199,34 @@ function start() {
   /* Barra de progresso e aviso de rolagem */
   const bar = $('.bar'), hint = $('.hint'), hero = $('.hero');
   let tick = false;
+  const grifo = pilares();
   new IntersectionObserver(([e]) => hero.classList.toggle('away', !e.isIntersecting)).observe(hero);
   function paint() {
     tick = false;
     const y = scrollY, vh = innerHeight;
     hint.classList.toggle('off', y > 60);
+    grifo();
     bar.style.transform = `scaleX(${clamp(y / Math.max(1, root.scrollHeight - vh))})`;
   }
   addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(paint); } }, { passive: true });
   requestAnimationFrame(paint);
   reveal();
+}
+
+/* Pilares do Método CODE: cada linha entra ao aparecer, e o grifo verde
+   acompanha a linha que está mais perto do meio da tela */
+function pilares() {
+  const linhas = $$('.pc');
+  const io = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+  linhas.forEach(e => io.observe(e));
+  let atual = -1;
+  return () => {
+    const meio = innerHeight * .55, r = $('#pilares').getBoundingClientRect();
+    let n = -1;
+    if (r.top < innerHeight && r.bottom > 0) {
+      let d = Infinity;
+      linhas.forEach((e, i) => { const b = e.getBoundingClientRect(), x = Math.abs(b.top + b.height / 2 - meio); if (x < d) { d = x; n = i; } });
+    }
+    if (n !== atual) { atual = n; linhas.forEach((e, i) => e.classList.toggle('at', i === n)); }
+  };
 }

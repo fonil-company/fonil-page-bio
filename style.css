@@ -1,5 +1,7 @@
 /* Fonte Archivo (licença livre OFL), hospedada junto com a página */
 @font-face{font-family:Archivo;font-weight:400 800;font-stretch:100% 125%;font-display:swap;src:url(assets/fontes/archivo.woff2) format("woff2")}
+/* Versão fina, só com as letras C, O, D e E (pilares do Método CODE) */
+@font-face{font-family:"Archivo Fina";font-weight:100 300;font-stretch:100% 125%;font-display:swap;src:url(assets/fontes/archivo-fina.woff2) format("woff2")}
 
 :root{--g1:#6cf500;--g2:#c8fa00;--grad:linear-gradient(90deg,var(--g1),var(--g2));--mut:#a3a3a3;--sur:#0a0a0a;--line:#222;--ease:cubic-bezier(.2,.8,.2,1);--side:clamp(20px,5vw,64px)}
 *{box-sizing:border-box;margin:0}
@@ -10,7 +12,7 @@ ul{list-style:none;padding:0}
 :focus-visible{outline:3px solid var(--g2);outline-offset:3px}
 ::selection{background:var(--g2);color:#000}
 h1,h2{font-stretch:114%;font-weight:700;letter-spacing:-.035em;line-height:1.04;text-wrap:balance}
-h1{font-size:clamp(1.75rem,1.15rem + 2.3vw,3.25rem);max-width:29ch}
+h1{font-size:clamp(1.75rem,1.15rem + 2.3vw,3.25rem);max-width:32ch}
 h2{font-size:clamp(1.9rem,1.1rem + 2.9vw,3.5rem);max-width:19ch}
 h3{font-stretch:108%;font-size:clamp(1.25rem,1.1rem + .8vw,1.75rem);font-weight:650;letter-spacing:-.02em;line-height:1.15}
 p{text-wrap:pretty}
@@ -69,7 +71,7 @@ html{scroll-behavior:smooth}
 .manifesto{font-size:clamp(1.75rem,1rem + 3vw,3.25rem);font-stretch:110%;font-weight:600;line-height:1.16;letter-spacing:-.03em;text-align:left;width:100%;max-width:980px}
 .manifesto b{font-weight:600}
 .js .manifesto span{opacity:.15;transition:opacity .5s calc(var(--n)*.035s)}
-.js .on .manifesto span{opacity:1}
+.js .manifesto.cur span{opacity:1}
 .manifesto b{color:var(--g2)}
 
 /* Problema */
@@ -94,7 +96,7 @@ html{scroll-behavior:smooth}
 .dots i{aspect-ratio:1;border-radius:50%;background:#1c1c1c;transition:background .3s calc(var(--n)*25ms + .5s)}
 .in .dots i.y{background:#fff}.hot.in .dots i.y{background:var(--g1)}
 
-.vs{width:100%;max-width:900px;display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:center;text-align:left}
+.vs{width:100%;max-width:980px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;text-align:left}
 .vs article{border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3.4vh,34px) clamp(20px,3vw,36px);background:var(--sur);color:#9a9a9a}
 .vs .own{color:#fff;border-color:#4f8a00;background:linear-gradient(0deg,#c8fa002e,transparent 70%),var(--sur);padding-block:clamp(24px,4.6vh,46px)}
 .vs .own h3{color:var(--g2)}
@@ -230,7 +232,7 @@ footer{width:100%;margin-top:clamp(48px,9vh,88px);display:flex;justify-content:s
 .light h2{line-height:1.12}
 .light em,.light .manifesto b{color:#0a0a0a;background:linear-gradient(var(--g2),var(--g2)) 0 55%/100% 92% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .1em}
 .js .light em,.js .light .manifesto b{background-size:0 92%;transition:background-size .8s .35s var(--ease)}
-.js .light.on em,.js .light.on .manifesto b{background-size:100% 92%}
+.js .light.on em,.js .light .manifesto.cur b{background-size:100% 92%}
 .light .pin::before{content:"";position:absolute;top:0;right:0;width:clamp(96px,13vw,190px);height:clamp(40px,5vw,64px);background:repeating-linear-gradient(135deg,var(--g2) 0 9px,transparent 9px 20px);pointer-events:none}
 .light:nth-of-type(4n+1) .pin::before{background:repeating-linear-gradient(135deg,#0a0a0a 0 9px,transparent 9px 20px);right:auto;left:0}
 .light .msgs li{background:#fff;border-color:#dfdfd8}
@@ -268,3 +270,21 @@ footer{width:100%;margin-top:clamp(48px,9vh,88px);display:flex;justify-content:s
 
 /* Abertura leve: as seções de baixo são montadas aos poucos (ver "Montagem" no script.js) */
 .adia .scene:not(.hero):not(.solta){content-visibility:auto;contain-intrinsic-size:auto 740px}
+
+/* Pilares do Método CODE: as quatro letras empilhadas formam a palavra CODE.
+   Cada linha entra na diagonal ao aparecer, e o grifo verde fica na letra da linha
+   que está no meio da tela (ver script.js) */
+.code{width:100%;max-width:760px;text-align:left;border-top:1px solid #d5d5ce}
+.pc{display:grid;grid-template-columns:clamp(84px,9vw,128px) 1fr;gap:clamp(14px,3vw,32px);align-items:center;padding:clamp(14px,2.6vh,24px) 0;border-bottom:1px solid #d5d5ce}
+.pc-l{justify-self:center;font:200 clamp(4.6rem,3.4rem + 4vw,7.5rem)/.82 "Archivo Fina",Archivo,sans-serif;font-stretch:112%;padding:0 .08em;background:linear-gradient(var(--g2),var(--g2)) 0 60%/0 84% no-repeat;transition:background-size .6s var(--ease)}
+.pc.at .pc-l{background-size:100% 84%}
+.pc h3{font-size:clamp(1.25rem,1.05rem + .9vw,1.75rem)}
+.pc p{color:#444;margin-top:4px;max-width:46ch}
+.pl-fim.manifesto{font-size:clamp(1.25rem,1.05rem + .9vw,1.75rem);line-height:1.25;text-align:center;max-width:32ch;margin-top:clamp(20px,4vh,48px)}
+.js .pc{opacity:0;transform:translate(44px,34px) rotate(2deg);transition:opacity .7s var(--ease),transform .9s var(--ease)}
+.js .pc.in{opacity:1;transform:none}
+@media(max-width:820px){.pc{grid-template-columns:76px 1fr;gap:14px}.pc-l{font-size:4.4rem}.pc p{font-size:.95rem}}
+
+/* Comparativo: frase que fecha a comparação */
+.vs-fim{text-align:center;max-width:58ch}
+@media(min-width:821px){h1 em{white-space:nowrap}}
